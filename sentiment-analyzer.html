@@ -1,0 +1,655 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Analisador de Sentimentos ❤️</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 20px;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+        }
+
+        .container {
+            background: white;
+            border-radius: 20px;
+            box-shadow: 0 20px 60px rgba(0, 0, 0, 0.3);
+            max-width: 800px;
+            width: 100%;
+            padding: 40px;
+        }
+
+        h1 {
+            text-align: center;
+            color: #333;
+            margin-bottom: 10px;
+            font-size: 2.2em;
+        }
+
+        .subtitle {
+            text-align: center;
+            color: #666;
+            margin-bottom: 30px;
+            font-size: 0.95em;
+        }
+
+        .input-section {
+            margin-bottom: 25px;
+        }
+
+        label {
+            display: block;
+            color: #555;
+            font-weight: 600;
+            margin-bottom: 10px;
+            font-size: 1.1em;
+        }
+
+        textarea {
+            width: 100%;
+            padding: 15px;
+            border: 2px solid #e0e0e0;
+            border-radius: 10px;
+            font-size: 16px;
+            font-family: inherit;
+            resize: vertical;
+            min-height: 120px;
+            transition: border-color 0.3s;
+        }
+
+        textarea:focus {
+            outline: none;
+            border-color: #667eea;
+        }
+
+        .button-group {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+            gap: 15px;
+            margin-bottom: 25px;
+        }
+
+        button {
+            padding: 15px;
+            border: none;
+            border-radius: 10px;
+            font-size: 16px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s;
+        }
+
+        .btn-analyze {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+        }
+
+        .btn-analyze:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 5px 20px rgba(102, 126, 234, 0.4);
+        }
+
+        .btn-add {
+            background: #4CAF50;
+            color: white;
+        }
+
+        .btn-add:hover {
+            background: #45a049;
+            transform: translateY(-2px);
+        }
+
+        .btn-stats {
+            background: #2196F3;
+            color: white;
+        }
+
+        .btn-stats:hover {
+            background: #0b7dda;
+            transform: translateY(-2px);
+        }
+
+        .result-box {
+            background: #f8f9fa;
+            border-radius: 15px;
+            padding: 25px;
+            margin-top: 25px;
+            border-left: 5px solid #667eea;
+            display: none;
+        }
+
+        .result-box.show {
+            display: block;
+            animation: slideIn 0.4s ease-out;
+        }
+
+        @keyframes slideIn {
+            from {
+                opacity: 0;
+                transform: translateY(20px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        .result-title {
+            font-size: 1.3em;
+            color: #333;
+            margin-bottom: 15px;
+            font-weight: 700;
+        }
+
+        .analyzed-text {
+            background: white;
+            padding: 15px;
+            border-radius: 8px;
+            margin-bottom: 20px;
+            font-style: italic;
+            color: #555;
+            border: 1px solid #e0e0e0;
+        }
+
+        .stats {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+            gap: 15px;
+            margin-bottom: 20px;
+        }
+
+        .stat-item {
+            background: white;
+            padding: 15px;
+            border-radius: 8px;
+            text-align: center;
+        }
+
+        .stat-number {
+            font-size: 2em;
+            font-weight: bold;
+            color: #667eea;
+        }
+
+        .stat-label {
+            color: #666;
+            font-size: 0.9em;
+            margin-top: 5px;
+        }
+
+        .words-found {
+            margin-bottom: 15px;
+        }
+
+        .words-label {
+            font-weight: 600;
+            color: #555;
+            margin-bottom: 8px;
+        }
+
+        .word-tag {
+            display: inline-block;
+            padding: 6px 12px;
+            margin: 4px;
+            border-radius: 20px;
+            font-size: 0.9em;
+        }
+
+        .positive-tag {
+            background: #c8e6c9;
+            color: #2e7d32;
+        }
+
+        .negative-tag {
+            background: #ffcdd2;
+            color: #c62828;
+        }
+
+        .elegant-tag {
+            background: #e1bee7;
+            color: #6a1b9a;
+        }
+
+        .ugly-tag {
+            background: #ffccbc;
+            color: #bf360c;
+        }
+
+        .sentiment-result {
+            text-align: center;
+            padding: 20px;
+            border-radius: 10px;
+            font-size: 1.5em;
+            font-weight: bold;
+            margin-top: 15px;
+        }
+
+        .sentiment-positive {
+            background: linear-gradient(135deg, #84fab0 0%, #8fd3f4 100%);
+            color: #1b5e20;
+        }
+
+        .sentiment-negative {
+            background: linear-gradient(135deg, #fa709a 0%, #fee140 100%);
+            color: #b71c1c;
+        }
+
+        .sentiment-elegant {
+            background: linear-gradient(135deg, #a18cd1 0%, #fbc2eb 100%);
+            color: #4a148c;
+        }
+
+        .sentiment-ugly {
+            background: linear-gradient(135deg, #ff6b6b 0%, #feca57 100%);
+            color: #8b0000;
+        }
+
+        .sentiment-neutral {
+            background: linear-gradient(135deg, #a8edea 0%, #fed6e3 100%);
+            color: #424242;
+        }
+
+        .modal {
+            display: none;
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0, 0, 0, 0.5);
+            justify-content: center;
+            align-items: center;
+            z-index: 1000;
+        }
+
+        .modal.show {
+            display: flex;
+        }
+
+        .modal-content {
+            background: white;
+            padding: 30px;
+            border-radius: 15px;
+            max-width: 500px;
+            width: 90%;
+            animation: slideIn 0.3s ease-out;
+        }
+
+        .modal-title {
+            font-size: 1.5em;
+            margin-bottom: 20px;
+            color: #333;
+        }
+
+        .modal-input {
+            width: 100%;
+            padding: 12px;
+            border: 2px solid #e0e0e0;
+            border-radius: 8px;
+            font-size: 16px;
+            margin-bottom: 15px;
+        }
+
+        .modal-buttons {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 10px;
+        }
+
+        .modal-buttons button {
+            padding: 12px;
+        }
+
+        .btn-cancel {
+            background: #757575;
+            color: white;
+            grid-column: 1 / -1;
+        }
+
+        .btn-cancel:hover {
+            background: #616161;
+        }
+
+        .btn-elegant {
+            background: #9c27b0;
+            color: white;
+        }
+
+        .btn-elegant:hover {
+            background: #7b1fa2;
+        }
+
+        .btn-ugly {
+            background: #ff5722;
+            color: white;
+        }
+
+        .btn-ugly:hover {
+            background: #e64a19;
+        }
+
+        .emoji-big {
+            font-size: 3em;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>❤️ Analisador de Sentimentos</h1>
+        <p class="subtitle">Descubra se seu texto é positivo, negativo, elegante, boca suja ou neutro</p>
+
+        <div class="input-section">
+            <label for="textInput">Digite seu texto:</label>
+            <textarea id="textInput" placeholder="Ex: Estou muito feliz com este projeto incrível!"></textarea>
+        </div>
+
+        <div class="button-group">
+            <button class="btn-analyze" onclick="analisarTexto()">🔍 Analisar Sentimento</button>
+            <button class="btn-add" onclick="abrirModalAdicionar()">➕ Adicionar Palavra</button>
+            <button class="btn-stats" onclick="mostrarEstatisticas()">📊 Estatísticas</button>
+        </div>
+
+        <div id="resultBox" class="result-box"></div>
+    </div>
+
+    <div id="modalAdicionar" class="modal">
+        <div class="modal-content">
+            <h2 class="modal-title">Adicionar Nova Palavra</h2>
+            <input type="text" id="novaPalavra" class="modal-input" placeholder="Digite a palavra">
+            <p style="margin-bottom: 15px; color: #666;">Tipo de sentimento:</p>
+            <div class="modal-buttons">
+                <button class="btn-add" onclick="adicionarPalavra('positiva')">👍 Positiva</button>
+                <button style="background: #f44336;" onclick="adicionarPalavra('negativa')">👎 Negativa</button>
+                <button class="btn-elegant" onclick="adicionarPalavra('elegante')">🧐 Elegante</button>
+                <button class="btn-ugly" onclick="adicionarPalavra('feia')">🤬 Boca Suja</button>
+                <button class="btn-cancel" onclick="fecharModal()">Cancelar</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        let palavrasPositivas = [
+            "feliz", "alegre", "ótimo", "excelente", "maravilhoso", "bom", "amor",
+            "adorar", "incrível", "fantástico", "perfeito", "legal", "bacana",
+            "sucesso", "vitória", "paz", "amizade", "sorrir", "esperança", "lindo",
+            "bonito", "agradável", "divertido", "animado", "satisfeito", "grato",
+            "contente", "gratidão"
+        ];
+
+        let palavrasNegativas = [
+            "triste", "ruim", "péssimo", "horrível", "terrível", "ódio", "odiar",
+            "chorar", "fracasso", "derrota", "medo", "raiva", "feio", "chato",
+            "desagradável", "entediado", "frustrado", "decepcionado", "cansado",
+            "preocupado", "ansioso", "difícil", "problema", "mal", "infeliz", 
+            "chata", "azar", "desgraça"
+        ];
+
+        let palavrasElegantes = [
+            "perspicaz", "sublime", "parcimônia", "esplêndido", "magnífico", 
+            "elegante", "grácil", "diligencia", "adorável", "resiliência", 
+            "elucidar", "ratificar", "assaz", "fugaz"
+        ];
+
+        let palavrasFeia = [
+            "caralho", "foda", "puta", "viado", "bicha", "cacete", 
+            "arrombado", "vagabundo", "merda", "vagabundos", "porcaria"
+        ];
+
+        function limparTexto(texto) {
+            const pontuacoes = /[.,!?;:()\-"'…]/g;
+            return texto.toLowerCase().replace(pontuacoes, "");
+        }
+
+        function analisarTexto() {
+            const texto = document.getElementById('textInput').value.trim();
+            
+            if (!texto) {
+                alert('⚠️ Por favor, digite um texto para análise!');
+                return;
+            }
+
+            const textoLimpo = limparTexto(texto);
+            const palavras = textoLimpo.split(/\s+/);
+
+            let contadorPositivas = 0;
+            let contadorNegativas = 0;
+            let contadorElegantes = 0;
+            let contadorFeias = 0;
+
+            let positivasEncontradas = [];
+            let negativasEncontradas = [];
+            let elegantesEncontradas = [];
+            let feiasEncontradas = [];
+
+            palavras.forEach(palavra => {
+                if (palavrasPositivas.includes(palavra)) {
+                    contadorPositivas++;
+                    if (!positivasEncontradas.includes(palavra)) {
+                        positivasEncontradas.push(palavra);
+                    }
+                } else if (palavrasNegativas.includes(palavra)) {
+                    contadorNegativas++;
+                    if (!negativasEncontradas.includes(palavra)) {
+                        negativasEncontradas.push(palavra);
+                    }
+                } else if (palavrasElegantes.includes(palavra)) {
+                    contadorElegantes++;
+                    if (!elegantesEncontradas.includes(palavra)) {
+                        elegantesEncontradas.push(palavra);
+                    }
+                } else if (palavrasFeia.includes(palavra)) {
+                    contadorFeias++;
+                    if (!feiasEncontradas.includes(palavra)) {
+                        feiasEncontradas.push(palavra);
+                    }
+                }
+            });
+
+            exibirResultado(texto, contadorPositivas, contadorNegativas, 
+                          contadorElegantes, contadorFeias,
+                          positivasEncontradas, negativasEncontradas,
+                          elegantesEncontradas, feiasEncontradas);
+        }
+
+        function exibirResultado(texto, pos, neg, ele, fei, posLista, negLista, eleLista, feiLista) {
+            const resultBox = document.getElementById('resultBox');
+            
+            let sentimento, classSentimento, emoji;
+            
+            if (ele > pos && ele > neg && ele > fei) {
+                sentimento = "ELEGANTE";
+                classSentimento = "sentiment-elegant";
+                emoji = "🧐";
+            } else if (fei > pos && fei > neg && fei > ele) {
+                sentimento = "BOCA SUJA";
+                classSentimento = "sentiment-ugly";
+                emoji = "🤬";
+            } else if (pos > neg) {
+                sentimento = "POSITIVO";
+                classSentimento = "sentiment-positive";
+                emoji = "😊";
+            } else if (neg > pos) {
+                sentimento = "NEGATIVO";
+                classSentimento = "sentiment-negative";
+                emoji = "😞";
+            } else {
+                sentimento = "NEUTRO";
+                classSentimento = "sentiment-neutral";
+                emoji = "😐";
+            }
+
+            let html = `
+                <div class="result-title">📋 Resultado da Análise</div>
+                <div class="analyzed-text">"${texto}"</div>
+                
+                <div class="stats">
+                    <div class="stat-item">
+                        <div class="stat-number">${pos}</div>
+                        <div class="stat-label">Positivas</div>
+                    </div>
+                    <div class="stat-item">
+                        <div class="stat-number">${neg}</div>
+                        <div class="stat-label">Negativas</div>
+                    </div>
+                    <div class="stat-item">
+                        <div class="stat-number">${ele}</div>
+                        <div class="stat-label">Elegantes</div>
+                    </div>
+                    <div class="stat-item">
+                        <div class="stat-number">${fei}</div>
+                        <div class="stat-label">Boca Suja</div>
+                    </div>
+                </div>
+            `;
+
+            if (posLista.length > 0) {
+                html += `<div class="words-found">
+                    <div class="words-label">👍 Palavras Positivas:</div>
+                    ${posLista.map(p => `<span class="word-tag positive-tag">${p}</span>`).join('')}
+                </div>`;
+            }
+
+            if (negLista.length > 0) {
+                html += `<div class="words-found">
+                    <div class="words-label">👎 Palavras Negativas:</div>
+                    ${negLista.map(p => `<span class="word-tag negative-tag">${p}</span>`).join('')}
+                </div>`;
+            }
+
+            if (eleLista.length > 0) {
+                html += `<div class="words-found">
+                    <div class="words-label">🧐 Palavras Elegantes:</div>
+                    ${eleLista.map(p => `<span class="word-tag elegant-tag">${p}</span>`).join('')}
+                </div>`;
+            }
+
+            if (feiLista.length > 0) {
+                html += `<div class="words-found">
+                    <div class="words-label">🤬 Palavras Boca Suja:</div>
+                    ${feiLista.map(p => `<span class="word-tag ugly-tag">${p}</span>`).join('')}
+                </div>`;
+            }
+
+            html += `<div class="sentiment-result ${classSentimento}">
+                <div class="emoji-big">${emoji}</div>
+                SENTIMENTO: ${sentimento}
+            </div>`;
+
+            resultBox.innerHTML = html;
+            resultBox.classList.add('show');
+        }
+
+        function abrirModalAdicionar() {
+            document.getElementById('modalAdicionar').classList.add('show');
+            document.getElementById('novaPalavra').value = '';
+            document.getElementById('novaPalavra').focus();
+        }
+
+        function fecharModal() {
+            document.getElementById('modalAdicionar').classList.remove('show');
+        }
+
+        function adicionarPalavra(tipo) {
+            const palavra = document.getElementById('novaPalavra').value.toLowerCase().trim();
+            
+            if (!palavra) {
+                alert('⚠️ Digite uma palavra!');
+                return;
+            }
+
+            if (palavrasPositivas.includes(palavra)) {
+                alert(`👍 A palavra "${palavra}" já está no dicionário de POSITIVAS!`);
+                return;
+            }
+
+            if (palavrasNegativas.includes(palavra)) {
+                alert(`👎 A palavra "${palavra}" já está no dicionário de NEGATIVAS!`);
+                return;
+            }
+
+            if (palavrasElegantes.includes(palavra)) {
+                alert(`🧐 A palavra "${palavra}" já está no dicionário de ELEGANTES!`);
+                return;
+            }
+
+            if (palavrasFeia.includes(palavra)) {
+                alert(`🤬 A palavra "${palavra}" já está no dicionário de BOCA SUJA!`);
+                return;
+            }
+
+            if (tipo === 'positiva') {
+                palavrasPositivas.push(palavra);
+                alert(`✅ Palavra "${palavra}" adicionada às POSITIVAS!`);
+            } else if (tipo === 'negativa') {
+                palavrasNegativas.push(palavra);
+                alert(`✅ Palavra "${palavra}" adicionada às NEGATIVAS!`);
+            } else if (tipo === 'elegante') {
+                palavrasElegantes.push(palavra);
+                alert(`✅ Palavra "${palavra}" adicionada às ELEGANTES!`);
+            } else if (tipo === 'feia') {
+                palavrasFeia.push(palavra);
+                alert(`✅ Palavra "${palavra}" adicionada às BOCA SUJA!`);
+            }
+
+            fecharModal();
+        }
+
+        function mostrarEstatisticas() {
+            const total = palavrasPositivas.length + palavrasNegativas.length + 
+                         palavrasElegantes.length + palavrasFeia.length;
+            const resultBox = document.getElementById('resultBox');
+            
+            resultBox.innerHTML = `
+                <div class="result-title">📊 Estatísticas do Dicionário</div>
+                <div class="stats">
+                    <div class="stat-item">
+                        <div class="stat-number">${palavrasPositivas.length}</div>
+                        <div class="stat-label">Palavras Positivas</div>
+                    </div>
+                    <div class="stat-item">
+                        <div class="stat-number">${palavrasNegativas.length}</div>
+                        <div class="stat-label">Palavras Negativas</div>
+                    </div>
+                    <div class="stat-item">
+                        <div class="stat-number">${palavrasElegantes.length}</div>
+                        <div class="stat-label">Palavras Elegantes</div>
+                    </div>
+                    <div class="stat-item">
+                        <div class="stat-number">${palavrasFeia.length}</div>
+                        <div class="stat-label">Palavras Boca Suja</div>
+                    </div>
+                </div>
+                <div class="stat-item" style="margin-top: 15px;">
+                    <div class="stat-number" style="color: #764ba2;">${total}</div>
+                    <div class="stat-label">Total de Palavras no Dicionário</div>
+                </div>
+            `;
+            
+            resultBox.classList.add('show');
+        }
+
+        document.getElementById('textInput').addEventListener('keydown', function(e) {
+            if (e.key === 'Enter' && e.ctrlKey) {
+                analisarTexto();
+            }
+        });
+
+        document.getElementById('modalAdicionar').addEventListener('click', function(e) {
+            if (e.target === this) {
+                fecharModal();
+            }
+        });
+    </script>
+</body>
+</html>
